@@ -1,0 +1,6 @@
+{
+  "name": "Cercle",
+  "description": "Recherche contextuelle à l'écran inspirée de Circle to Search : entourez, surlignez ou touchez un élément, choisissez votre moteur web, image ou traduction sans collecte de données.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,45 @@
+<resources>
+    <string name="app_name">Cercle</string>
+    <string name="accessibility_service_label">Cercle — Recherche contextuelle</string>
+    <string name="accessibility_service_description">Permet à Cercle d’afficher la surcouche de recherche lorsque vous l’activez et de lire le texte ou la zone sélectionnée à l’écran. Aucune donnée personnelle n’est collectée ni stockée à distance.</string>
+    <string name="qs_tile_label">Cercle</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">Recherche</string>
+    <string name="nav_history">Récents</string>
+    <string name="nav_settings">Réglages</string>
+
+    <!-- Overlay -->
+    <string name="overlay_hint">Entourez, surlignez ou touchez un élément</string>
+    <string name="overlay_close">Fermer la surcouche</string>
+    <string name="overlay_mode_web">Web</string>
+    <string name="overlay_mode_image">Image</string>
+    <string name="overlay_mode_translate">Traduire</string>
+    <string name="overlay_gesture_circle">Entourer</string>
+    <string name="overlay_gesture_highlight">Surligner</string>
+    <string name="overlay_gesture_tap">Toucher</string>
+
+    <!-- Results panel -->
+    <string name="panel_open_external">Ouvrir dans %1$s</string>
+    <string name="panel_copy_query">Copier</string>
+    <string name="panel_reload">Actualiser</string>
+    <string name="panel_back">Précédent</string>
+    <string name="panel_forward">Suivant</string>
+    <string name="panel_close">Fermer</string>
+    <string name="panel_share_image">Envoyer l’image</string>
+    <string name="panel_swap_languages">Inverser les langues</string>
+    <string name="panel_search_hint">Rechercher ou modifier le texte…</string>
+    <string name="panel_copied_toast">Texte copié</string>
+    <string name="panel_no_browser_fallback">Navigateur préféré non installé, ouverture par défaut</string>
+
+    <!-- Accessibility disclosure -->
+    <string name="disclosure_title">Confidentialité et Accessibilité</string>
+    <string name="disclosure_body">Pour fonctionner au-dessus des autres applications sans quitter l’écran en cours, Cercle utilise l’API d’accessibilité Android uniquement lorsque vous déclenchez le geste :\n\n• Afficher la surcouche translucide et le bouton flottant (si activé)\n• Lire le texte visible dans la zone sélectionnée\n• Capturer temporairement la zone entourée (Android 11+) pour la recherche visuelle\n\nTout reste strictement local. Aucune télémétrie, aucun compte, aucune collecte de données personnelles.</string>
+    <string name="disclosure_accept">Ouvrir les réglages d’accessibilité</string>
+    <string name="disclosure_cancel">Plus tard</string>
+
+    <!-- Common -->
+    <string name="status_active">Service actif</string>
+    <string name="status_inactive">En attente</string>
+    <string name="privacy_badge">0 collecte</string>
+</resources>
