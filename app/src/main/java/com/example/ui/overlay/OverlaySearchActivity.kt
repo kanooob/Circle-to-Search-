@@ -90,6 +90,11 @@ class OverlaySearchActivity : ComponentActivity() {
                                 scope.launch {
                                     repository.addHistoryItem(query, mode, engineName, imagePath)
                                 }
+                            },
+                            onConfirmImageUpload = {
+                                scope.launch {
+                                    repository.setHasConfirmedImageUpload(true)
+                                }
                             }
                         )
                     }

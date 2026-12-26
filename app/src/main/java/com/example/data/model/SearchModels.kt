@@ -63,7 +63,7 @@ enum class WebSearchEngine(
     STARTPAGE(
         displayName = "Startpage",
         shortCode = "S",
-        description = "Résultats pertinents sans collecte de données",
+        description = "Résultats Google proxifiés sans suivi",
         accentColor = EngineStartpageColor,
         queryUrlTemplate = "https://www.startpage.com/sp/search?query=%s"
     );
@@ -269,7 +269,8 @@ data class AppSettings(
     val hapticFeedbackEnabled: Boolean = true,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val dynamicColor: Boolean = false,
-    val saveLocalHistory: Boolean = true
+    val saveLocalHistory: Boolean = false,
+    val hasConfirmedImageUpload: Boolean = false
 )
 
 data class RecentSearchItem(

@@ -46,6 +46,7 @@ class SettingsRepository(private val context: Context) {
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val DYNAMIC_COLOR = booleanPreferencesKey("dynamic_color")
         val SAVE_LOCAL_HISTORY = booleanPreferencesKey("save_local_history")
+        val HAS_CONFIRMED_IMAGE_UPLOAD = booleanPreferencesKey("has_confirmed_image_upload")
         val HISTORY_BLOB = stringPreferencesKey("local_history_blob")
     }
 
@@ -63,7 +64,8 @@ class SettingsRepository(private val context: Context) {
             hapticFeedbackEnabled = prefs[Keys.HAPTIC_ENABLED] ?: true,
             themeMode = ThemeMode.fromName(prefs[Keys.THEME_MODE]),
             dynamicColor = prefs[Keys.DYNAMIC_COLOR] ?: false,
-            saveLocalHistory = prefs[Keys.SAVE_LOCAL_HISTORY] ?: true
+            saveLocalHistory = prefs[Keys.SAVE_LOCAL_HISTORY] ?: false,
+            hasConfirmedImageUpload = prefs[Keys.HAS_CONFIRMED_IMAGE_UPLOAD] ?: false
         )
     }
 
@@ -135,6 +137,12 @@ class SettingsRepository(private val context: Context) {
         }
     }
 
+    suspend fun setHasConfirmedImageUpload(confirmed: Boolean) {
+        context.cercleDataStore.edit {
+            it[Keys.HAS_CONFIRMED_IMAGE_UPLOAD] = confirmed
+        }
+    }
+
     suspend fun addHistoryItem(
         query: String,
         mode: SearchMode,
@@ -145,9 +153,12 @@ class SettingsRepository(private val context: Context) {
             if (mode == SearchMode.IMAGE) "Recherche visuelle" else return
         }
         context.cercleDataStore.edit { prefs ->
-            val saveEnabled = prefs[Keys.SAVE_LOCAL_HISTORY] ?: true
+            val saveEnabled = prefs[Keys.SAVE_LOCAL_HISTORY] ?: false
             if (!saveEnabled) return@edit
-            val current = decodeHistory(prefs[Keys.HISTORY_BLOB].orEmpty()).toMutableList()
+            val current = sanitizeMissingImages(
+                decodeHistory(prefs[Keys.HISTORY_BLOB].orEmpty())
+            ).toMutableList()
+            val validImagePath = imagePath?.takeIf { it.isNotBlank() && File(it).exists() }
             current.removeAll { it.query.equals(cleanQuery, ignoreCase = true) && it.mode == mode }
             current.add(
                 0,
@@ -157,7 +168,7 @@ class SettingsRepository(private val context: Context) {
                     mode = mode,
                     engineName = engineName,
                     timestampMs = System.currentTimeMillis(),
-                    imagePath = imagePath
+                    imagePath = validImagePath
                 )
             )
             prefs[Keys.HISTORY_BLOB] = encodeHistory(current.take(MAX_HISTORY_ITEMS))
@@ -184,6 +195,14 @@ class SettingsRepository(private val context: Context) {
                 file.delete()
             }
         }
+        // Remove dangling imagePath references from saved history
+        context.cercleDataStore.edit { prefs ->
+            val raw = prefs[Keys.HISTORY_BLOB].orEmpty()
+            if (raw.isNotBlank()) {
+                val cleaned = sanitizeMissingImages(decodeHistory(raw))
+                prefs[Keys.HISTORY_BLOB] = encodeHistory(cleaned)
+            }
+        }
         freed
     }
 
@@ -207,16 +226,21 @@ class SettingsRepository(private val context: Context) {
             if (parts.size < 5) return@mapNotNull null
             val mode = SearchMode.entries.firstOrNull { it.name == parts[2] } ?: SearchMode.WEB
             val ts = parts[4].toLongOrNull() ?: return@mapNotNull null
+            val candidatePath = parts.getOrNull(5)?.ifBlank { null }
+            val existingPath = candidatePath?.takeIf { File(it).exists() }
             RecentSearchItem(
                 id = parts[0],
                 query = parts[1],
                 mode = mode,
                 engineName = parts[3],
                 timestampMs = ts,
-                imagePath = parts.getOrNull(5)?.ifBlank { null }
+                imagePath = existingPath
             )
         }
     }
+
+    private fun sanitizeMissingImages(items: List<RecentSearchItem>): List<RecentSearchItem> =
+        sanitizeMissingImages(items) { path -> File(path).exists() }
 
     private fun sanitize(value: String): String =
         value.replace(FIELD_SEP, " ").replace(RECORD_SEP, " ").replace("\n", " ")
@@ -226,5 +250,13 @@ class SettingsRepository(private val context: Context) {
         private const val MAX_HISTORY_ITEMS = 40
         private const val FIELD_SEP = "\u001F"
         private const val RECORD_SEP = "\u001E"
+
+        internal fun sanitizeMissingImages(
+            items: List<RecentSearchItem>,
+            fileExists: (String) -> Boolean
+        ): List<RecentSearchItem> = items.map { item ->
+            val validPath = item.imagePath?.takeIf { it.isNotBlank() && fileExists(it) }
+            if (validPath == item.imagePath) item else item.copy(imagePath = null)
+        }
     }
 }

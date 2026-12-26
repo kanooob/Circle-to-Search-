@@ -332,7 +332,8 @@ fun CercleApp(viewModel: MainViewModel) {
                 settings = settings,
                 hasSpotlightBehind = overlayState.visible && session.spotlightRect != null,
                 onDismiss = { viewModel.dismissResultsSheet() },
-                onRecordHistory = viewModel::recordHistory
+                onRecordHistory = viewModel::recordHistory,
+                onConfirmImageUpload = { viewModel.setHasConfirmedImageUpload(true) }
             )
         }
 

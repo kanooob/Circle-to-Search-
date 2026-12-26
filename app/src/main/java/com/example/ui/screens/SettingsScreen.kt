@@ -410,7 +410,7 @@ fun SettingsScreen(
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     SwitchSettingRow(
                         title = "Mémoriser l’historique local",
-                        subtitle = "Reste uniquement sur cet appareil",
+                        subtitle = "Désactivé par défaut • Exclu des sauvegardes Android",
                         checked = settings.saveLocalHistory,
                         onCheckedChange = onSetSaveLocalHistory,
                         tag = "toggle_local_history"
@@ -456,7 +456,7 @@ fun SettingsScreen(
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "Android 10+ • Versioning SimVer (v1.7.0 : surcouche épurée fidèle à Google Circle to Search)\nAucune télémétrie ni collecte de données personnelles",
+                            text = "Capture d’écran automatique : Android 11+ requis (indisponible sur Android < 11).\nOCR local sur l’appareil. Les images recadrées et textes sont envoyés uniquement aux services tiers choisis (Lens, Bing, Yandex, TinEye, traducteur ou moteur web).\nVersioning SimVer",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )

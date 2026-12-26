@@ -136,7 +136,7 @@ fun HistoryScreen(
                         )
                         Spacer(modifier = Modifier.width(10.dp))
                         Text(
-                            text = "L’historique local est désactivé dans les réglages. Aucune recherche n’est mémorisée.",
+                            text = "L’historique local est désactivé par défaut et exclu des sauvegardes Android. Activez-le dans les réglages si vous souhaitez conserver vos recherches sur cet appareil.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )

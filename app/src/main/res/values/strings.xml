@@ -1,7 +1,7 @@
 <resources>
     <string name="app_name">Cercle</string>
     <string name="accessibility_service_label">Cercle — Recherche contextuelle</string>
-    <string name="accessibility_service_description">Permet à Cercle d’afficher la surcouche de recherche lorsque vous l’activez et de lire le texte ou la zone sélectionnée à l’écran. Aucune donnée personnelle n’est collectée ni stockée à distance.</string>
+    <string name="accessibility_service_description">Permet à Cercle d’afficher la surcouche de recherche lorsque vous l’activez, de lire le texte visible (OCR local sur l’appareil) et de capturer la zone sélectionnée sur Android 11+. L’image recadrée est envoyée au moteur visuel choisi (Lens, Bing, Yandex ou TinEye) et le texte au traducteur ou moteur web sélectionné.</string>
     <string name="qs_tile_label">Cercle</string>
 
     <!-- Navigation -->
@@ -32,14 +32,24 @@
     <string name="panel_copied_toast">Texte copié</string>
     <string name="panel_no_browser_fallback">Navigateur préféré non installé, ouverture par défaut</string>
 
+    <!-- First image upload consent -->
+    <string name="image_upload_consent_title">Envoyer l’image recadrée ?</string>
+    <string name="image_upload_consent_body">La lecture de texte (OCR) se fait localement sur votre appareil. En revanche, la recherche visuelle envoie l’image recadrée vers %1$s (Google Lens, Bing, Yandex ou TinEye selon vos réglages).\n\nVoulez-vous autoriser cet envoi pour les recherches visuelles ?</string>
+    <string name="image_upload_consent_accept">Autoriser et envoyer</string>
+    <string name="image_upload_consent_cancel">Annuler</string>
+
     <!-- Accessibility disclosure -->
     <string name="disclosure_title">Confidentialité et Accessibilité</string>
-    <string name="disclosure_body">Pour fonctionner au-dessus des autres applications sans quitter l’écran en cours, Cercle utilise l’API d’accessibilité Android uniquement lorsque vous déclenchez le geste :\n\n• Afficher la surcouche translucide et le bouton flottant (si activé)\n• Lire le texte visible dans la zone sélectionnée\n• Capturer temporairement la zone entourée (Android 11+) pour la recherche visuelle\n\nTout reste strictement local. Aucune télémétrie, aucun compte, aucune collecte de données personnelles.</string>
+    <string name="disclosure_body">Pour fonctionner au-dessus des autres applications, Cercle utilise l’API d’accessibilité Android uniquement lorsque vous déclenchez le geste :\n\n• Afficher la surcouche et le bouton flottant (si activé)\n• Lire le texte visible dans la fenêtre active (OCR ML Kit exécuté localement sur l’appareil)\n• Capturer temporairement la zone entourée sur Android 11+ uniquement (non disponible sur Android &lt; 11)\n\nCe qui quitte l’appareil quand vous lancez une action :\n• Recherche visuelle : l’image recadrée est envoyée vers Lens, Bing, Yandex ou TinEye (après confirmation initiale)\n• Traduction : le texte extrait est envoyé au service de traduction choisi\n• Recherche web : la requête est envoyée au moteur web choisi\n\nCercle n’intègre ni compte ni télémétrie propre, mais chaque service externe applique sa propre politique de confidentialité.</string>
     <string name="disclosure_accept">Ouvrir les réglages d’accessibilité</string>
     <string name="disclosure_cancel">Plus tard</string>
+
+    <!-- Android version notice -->
+    <string name="android_legacy_no_screenshot_banner">Android &lt; 11 : la capture d’écran automatique n’est pas disponible sur cette version d’Android. Seuls le texte visible et l’import manuel d’image fonctionnent.</string>
+    <string name="overlay_no_screenshot_notice">Capture d’écran indisponible (Android &lt; 11 ou échec système). Touchez un texte visible ou fermez pour importer une image.</string>
 
     <!-- Common -->
     <string name="status_active">Service actif</string>
     <string name="status_inactive">En attente</string>
-    <string name="privacy_badge">0 collecte</string>
+    <string name="privacy_badge">OCR local</string>
 </resources>

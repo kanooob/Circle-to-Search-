@@ -159,10 +159,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun reopenHistoryItem(item: RecentSearchItem) {
+        val validPath = item.imagePath?.takeIf { it.isNotBlank() && java.io.File(it).exists() }
         _activeSession.value = OverlaySessionData(
             queryText = item.query,
             mode = item.mode,
-            croppedImagePath = item.imagePath,
+            croppedImagePath = validPath,
             sourceLabel = "Historique local"
         )
     }
@@ -252,5 +253,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun setSaveLocalHistory(enabled: Boolean) {
         viewModelScope.launch { repository.setSaveLocalHistory(enabled) }
+    }
+
+    fun setHasConfirmedImageUpload(confirmed: Boolean) {
+        viewModelScope.launch { repository.setHasConfirmedImageUpload(confirmed) }
     }
 }

@@ -303,6 +303,14 @@ fun SelectionOverlayCanvas(
                 preferredService = preferredTranslationService
             )
             detectedSourceCode = result.detectedSourceCode
+            translationError = result.errorMessage
+
+            // If every single block failed, keep the original screen unobscured and display the honest error
+            if (result.failedCount > 0 && result.failedCount >= allTranslationElements.count { it.text.isNotBlank() }) {
+                translatedItems = emptyList()
+                isTranslatingScreen = false
+                return@LaunchedEffect
+            }
 
             // Sample true median background color & bold weight heuristic for each block
             val items = withContext(Dispatchers.Default) {
@@ -425,6 +433,27 @@ fun SelectionOverlayCanvas(
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize()
             )
+        } else if (!isSheetOpen) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(PixelSurfaceDark.copy(alpha = 0.88f))
+                    .padding(24.dp)
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(18.dp),
+                    color = PixelSurfaceElevated.copy(alpha = 0.94f),
+                    modifier = Modifier.testTag("overlay_no_screenshot_notice")
+                ) {
+                    Text(
+                        text = stringResource(R.string.overlay_no_screenshot_notice),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = PixelOnSurface,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)
+                    )
+                }
+            }
         }
 
         val activeSpotlightPx = remember(
@@ -1099,12 +1128,18 @@ fun SelectionOverlayCanvas(
                 } else if (selectedMode == SearchMode.TRANSLATE && translationError != null) {
                     Surface(
                         shape = RoundedCornerShape(20.dp),
-                        color = PixelSurfaceDark.copy(alpha = 0.9f)
+                        color = PixelSurfaceDark.copy(alpha = 0.94f),
+                        modifier = Modifier
+                            .padding(horizontal = 8.dp)
+                            .border(0.75.dp, Color(0xFFF59E0B).copy(alpha = 0.7f), RoundedCornerShape(20.dp))
+                            .testTag("translation_error_banner")
                     ) {
                         Text(
                             text = translationError ?: "",
                             style = MaterialTheme.typography.labelMedium,
-                            color = PixelOnSurface,
+                            color = Color(0xFFFDE68A),
+                            maxLines = 3,
+                            overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
                         )
                     }

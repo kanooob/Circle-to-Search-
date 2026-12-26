@@ -60,6 +60,7 @@ import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.SwapHoriz
 import androidx.compose.material.icons.outlined.Translate
 import androidx.compose.material.icons.outlined.WifiOff
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
@@ -120,6 +121,7 @@ import java.io.File
 
 private enum class ImageUploadStatus {
     IDLE,
+    AWAITING_CONSENT,
     UPLOADING,
     RESULTS_READY,
     FALLBACK_MANUAL
@@ -133,6 +135,7 @@ fun ResultsBottomSheet(
     hasSpotlightBehind: Boolean = false,
     onDismiss: () -> Unit,
     onRecordHistory: (query: String, mode: SearchMode, engineName: String, imagePath: String?) -> Unit,
+    onConfirmImageUpload: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -180,6 +183,11 @@ fun ResultsBottomSheet(
     }
     var fallbackBase64 by remember(session.croppedImagePath) { mutableStateOf<String?>(null) }
     var usedAutoChooserOnce by remember(session.croppedImagePath) { mutableStateOf(false) }
+    var showImageConsentDialog by remember { mutableStateOf(false) }
+    var localConsentGranted by remember(settings.hasConfirmedImageUpload) {
+        mutableStateOf(settings.hasConfirmedImageUpload)
+    }
+    var pendingShareAfterConsent by remember { mutableStateOf(false) }
 
     // Vue Cercle (native redesigned results extracted from the live WebView DOM)
     var useCercleView by remember(session) {
@@ -260,9 +268,15 @@ fun ResultsBottomSheet(
         }
     }
 
-    fun performReverseImageUpload() {
+    fun performReverseImageUpload(forceBypassConsent: Boolean = false) {
         val path = session.croppedImagePath
         if (path.isNullOrBlank()) return
+        if (!localConsentGranted && !forceBypassConsent) {
+            uploadStatus = ImageUploadStatus.AWAITING_CONSENT
+            uploadMessage = "Confirmation requise avant l’envoi vers ${imageEngine.displayName}"
+            showImageConsentDialog = true
+            return
+        }
         scope.launch {
             uploadStatus = ImageUploadStatus.UPLOADING
             uploadMessage = "Envoi de l’image vers ${imageEngine.displayName}…"
@@ -353,9 +367,13 @@ fun ResultsBottomSheet(
         loadError = null
         isBrowsingArticle = false
         if (activeMode == SearchMode.IMAGE && !session.croppedImagePath.isNullOrBlank()) {
-            onRecordHistory("Recherche visuelle", activeMode, imageEngine.displayName, session.croppedImagePath)
             useCercleView = true
-            if (resolvedImageResultUrl == null && resolvedImageHtml == null && uploadStatus != ImageUploadStatus.UPLOADING) {
+            if (!localConsentGranted) {
+                uploadStatus = ImageUploadStatus.AWAITING_CONSENT
+                uploadMessage = "Confirmation requise avant l’envoi vers ${imageEngine.displayName}"
+                showImageConsentDialog = true
+            } else if (resolvedImageResultUrl == null && resolvedImageHtml == null && uploadStatus != ImageUploadStatus.UPLOADING) {
+                onRecordHistory("Recherche visuelle", activeMode, imageEngine.displayName, session.croppedImagePath)
                 performReverseImageUpload()
             }
         } else {
@@ -675,11 +693,16 @@ fun ResultsBottomSheet(
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(18.dp))
                                     .clickable {
-                                        BrowserLauncher.shareImageToEngine(
-                                            context,
-                                            session.croppedImagePath,
-                                            imageEngine
-                                        )
+                                        if (!localConsentGranted) {
+                                            pendingShareAfterConsent = true
+                                            showImageConsentDialog = true
+                                        } else {
+                                            BrowserLauncher.shareImageToEngine(
+                                                context,
+                                                session.croppedImagePath,
+                                                imageEngine
+                                            )
+                                        }
                                     }
                                     .testTag("sheet_share_image_button")
                             ) {
@@ -851,7 +874,8 @@ fun ResultsBottomSheet(
                         useCercleView &&
                             !isBrowsingArticle &&
                             activeMode != SearchMode.TRANSLATE &&
-                            uploadStatus != ImageUploadStatus.UPLOADING
+                            uploadStatus != ImageUploadStatus.UPLOADING &&
+                            uploadStatus != ImageUploadStatus.AWAITING_CONSENT
 
                     Box(
                         modifier = Modifier
@@ -1038,6 +1062,59 @@ fun ResultsBottomSheet(
                                         useCercleView = false
                                     }
                                 )
+                            }
+                        }
+
+                        // Waiting state when user has not yet confirmed first external image upload
+                        if (activeMode == SearchMode.IMAGE && uploadStatus == ImageUploadStatus.AWAITING_CONSENT) {
+                            Surface(
+                                color = MaterialTheme.colorScheme.surface,
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .testTag("image_upload_waiting_state")
+                            ) {
+                                Column(
+                                    verticalArrangement = Arrangement.Center,
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .padding(24.dp)
+                                ) {
+                                    if (!session.croppedImagePath.isNullOrBlank() && File(session.croppedImagePath).exists()) {
+                                        AsyncImage(
+                                            model = File(session.croppedImagePath),
+                                            contentDescription = "Aperçu de la zone recadrée",
+                                            contentScale = ContentScale.Crop,
+                                            modifier = Modifier
+                                                .size(96.dp)
+                                                .clip(RoundedCornerShape(20.dp))
+                                                .border(
+                                                    1.5.dp,
+                                                    MaterialTheme.colorScheme.outlineVariant,
+                                                    RoundedCornerShape(20.dp)
+                                                )
+                                        )
+                                        Spacer(modifier = Modifier.height(16.dp))
+                                    }
+                                    Text(
+                                        text = "Envoi en attente de confirmation",
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                    Spacer(modifier = Modifier.height(6.dp))
+                                    Text(
+                                        text = "L’image recadrée sera envoyée vers ${imageEngine.displayName}. L’OCR reste local sur l’appareil.",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                    Spacer(modifier = Modifier.height(16.dp))
+                                    Button(
+                                        onClick = { showImageConsentDialog = true },
+                                        modifier = Modifier.testTag("image_upload_request_consent_button")
+                                    ) {
+                                        Text(stringResource(R.string.image_upload_consent_accept))
+                                    }
+                                }
                             }
                         }
 
@@ -1228,11 +1305,16 @@ fun ResultsBottomSheet(
                                 .clip(RoundedCornerShape(18.dp))
                                 .clickable {
                                     if (activeMode == SearchMode.IMAGE && !session.croppedImagePath.isNullOrBlank()) {
-                                        BrowserLauncher.shareImageToEngine(
-                                            context,
-                                            session.croppedImagePath,
-                                            imageEngine
-                                        )
+                                        if (!localConsentGranted) {
+                                            pendingShareAfterConsent = true
+                                            showImageConsentDialog = true
+                                        } else {
+                                            BrowserLauncher.shareImageToEngine(
+                                                context,
+                                                session.croppedImagePath,
+                                                imageEngine
+                                            )
+                                        }
                                     } else {
                                         BrowserLauncher.openUrl(
                                             context,
@@ -1271,6 +1353,63 @@ fun ResultsBottomSheet(
                     }
                 }
             }
+        }
+
+        if (showImageConsentDialog) {
+            AlertDialog(
+                onDismissRequest = {
+                    showImageConsentDialog = false
+                    pendingShareAfterConsent = false
+                },
+                title = {
+                    Text(
+                        text = stringResource(R.string.image_upload_consent_title),
+                        style = MaterialTheme.typography.titleLarge
+                    )
+                },
+                text = {
+                    Text(
+                        text = stringResource(R.string.image_upload_consent_body, imageEngine.displayName),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                },
+                confirmButton = {
+                    Button(
+                        onClick = {
+                            showImageConsentDialog = false
+                            localConsentGranted = true
+                            onConfirmImageUpload()
+                            onRecordHistory("Recherche visuelle", activeMode, imageEngine.displayName, session.croppedImagePath)
+                            if (pendingShareAfterConsent && !session.croppedImagePath.isNullOrBlank()) {
+                                pendingShareAfterConsent = false
+                                BrowserLauncher.shareImageToEngine(
+                                    context,
+                                    session.croppedImagePath,
+                                    imageEngine
+                                )
+                            } else {
+                                performReverseImageUpload(forceBypassConsent = true)
+                            }
+                        },
+                        modifier = Modifier.testTag("image_upload_consent_accept")
+                    ) {
+                        Text(stringResource(R.string.image_upload_consent_accept))
+                    }
+                },
+                dismissButton = {
+                    TextButton(
+                        onClick = {
+                            showImageConsentDialog = false
+                            pendingShareAfterConsent = false
+                        },
+                        modifier = Modifier.testTag("image_upload_consent_cancel")
+                    ) {
+                        Text(stringResource(R.string.image_upload_consent_cancel))
+                    }
+                },
+                modifier = Modifier.testTag("image_upload_consent_dialog")
+            )
         }
     }
 }

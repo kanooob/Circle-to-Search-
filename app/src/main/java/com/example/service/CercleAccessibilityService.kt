@@ -137,7 +137,7 @@ class CercleAccessibilityService : AccessibilityService() {
                     }
                 )
             } else {
-                // Android 10 (API 29) fallback: node-based text extraction & overlay
+                // Android < 11 (API < 30): AccessibilityService.takeScreenshot is unavailable.
                 restoreTriggerVisibility()
                 ScreenCaptureStore.storeCapture(null, nodes, label)
                 launchOverlayActivity()
@@ -214,22 +214,12 @@ class CercleAccessibilityService : AccessibilityService() {
             }
         }
 
-        val params = WindowManager.LayoutParams(
-            sizePx,
-            sizePx,
-            WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
-            PixelFormat.TRANSLUCENT
-        ).apply {
-            gravity = Gravity.TOP or if (settings.floatingSide == FloatingSide.LEFT) {
-                Gravity.START
-            } else {
-                Gravity.END
-            }
-            x = dp(10)
-            y = screenHeight() / 2 - sizePx
-        }
+        val params = buildFloatingButtonLayoutParams(
+            sizePx = sizePx,
+            side = settings.floatingSide,
+            screenHeightPx = screenHeight(),
+            horizontalMarginPx = dp(10)
+        )
 
         var initialY = 0
         var initialTouchY = 0f
@@ -296,17 +286,11 @@ class CercleAccessibilityService : AccessibilityService() {
             false
         }
 
-        val params = WindowManager.LayoutParams(
-            dp(136),
-            dp(22),
-            WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-                WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH,
-            PixelFormat.TRANSLUCENT
-        ).apply {
-            gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
-            y = dp(4)
-        }
+        val params = buildNavHandleLayoutParams(
+            widthPx = dp(136),
+            heightPx = dp(22),
+            bottomMarginPx = dp(4)
+        )
 
         try {
             windowManager.addView(handle, params)
@@ -445,25 +429,58 @@ class CercleAccessibilityService : AccessibilityService() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             windowManager.currentWindowMetrics.bounds.width()
         } else {
-            @Suppress("DEPRECATION")
             val dm = DisplayMetrics()
             @Suppress("DEPRECATION")
-            windowManager.defaultDisplay.getRealMetrics(dm)
-            dm.widthPixels
+            windowManager.defaultDisplay?.getRealMetrics(dm)
+            dm.widthPixels.coerceAtLeast(1)
         }
 
     private fun screenHeight(): Int =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             windowManager.currentWindowMetrics.bounds.height()
         } else {
-            @Suppress("DEPRECATION")
             val dm = DisplayMetrics()
             @Suppress("DEPRECATION")
-            windowManager.defaultDisplay.getRealMetrics(dm)
-            dm.heightPixels
+            windowManager.defaultDisplay?.getRealMetrics(dm)
+            dm.heightPixels.coerceAtLeast(1)
         }
 
     companion object {
         val isRunning = ScreenCaptureStore.isServiceRunning
+
+        internal fun buildFloatingButtonLayoutParams(
+            sizePx: Int,
+            side: FloatingSide,
+            screenHeightPx: Int,
+            horizontalMarginPx: Int
+        ): WindowManager.LayoutParams = WindowManager.LayoutParams().apply {
+            width = sizePx
+            height = sizePx
+            type = WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY
+            flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
+            format = PixelFormat.TRANSLUCENT
+            gravity = Gravity.TOP or if (side == FloatingSide.LEFT) {
+                Gravity.START
+            } else {
+                Gravity.END
+            }
+            x = horizontalMarginPx
+            y = (screenHeightPx / 2 - sizePx).coerceAtLeast(0)
+        }
+
+        internal fun buildNavHandleLayoutParams(
+            widthPx: Int,
+            heightPx: Int,
+            bottomMarginPx: Int
+        ): WindowManager.LayoutParams = WindowManager.LayoutParams().apply {
+            width = widthPx
+            height = heightPx
+            type = WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY
+            flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+            format = PixelFormat.TRANSLUCENT
+            gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
+            y = bottomMarginPx
+        }
     }
 }

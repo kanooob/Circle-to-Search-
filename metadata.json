@@ -1,6 +1,6 @@
 {
   "name": "Cercle",
-  "description": "Recherche contextuelle à l'écran inspirée de Circle to Search : entourez, surlignez ou touchez un élément, choisissez votre moteur web, image ou traduction sans collecte de données.",
+  "description": "Recherche contextuelle à l'écran inspirée de Circle to Search : OCR local sur l'appareil, envoi de l'image recadrée au moteur visuel choisi et du texte au traducteur ou moteur web sélectionné.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }
